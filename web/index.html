@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduPortal - Exam Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0d14;--bg2:#0f1420;--bg3:#151b2e;
+  --surface:#1a2236;--surface2:#202a40;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --ink:#eef1f8;--ink2:#a8b3cc;--ink3:#5e6e8a;
+  --teal:#00d4aa;--teal-lt:rgba(0,212,170,0.1);
+  --amber:#f4a942;--amber-lt:rgba(244,169,66,0.1);
+  --rose:#ff5a7a;--rose-lt:rgba(255,90,122,0.1);
+  --violet:#a78bfa;--violet-lt:rgba(167,139,250,0.1);
+  --blue:#4da6ff;--blue-lt:rgba(77,166,255,0.08);
+  --pass:#34d399;--fail:#f87171;--pending:#fbbf24;
+  --r-md:14px;--r-lg:20px;--r-xl:28px;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+  --ease-back:cubic-bezier(0.34,1.56,0.64,1);
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden}
+.bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.14;animation:orbFloat 12s ease-in-out infinite}
+.bg-orb:nth-child(1){width:600px;height:600px;background:var(--teal);top:-200px;left:-100px}
+.bg-orb:nth-child(2){width:500px;height:500px;background:var(--violet);top:30%;right:-150px;animation-delay:4s}
+.bg-orb:nth-child(3){width:400px;height:400px;background:var(--amber);bottom:-100px;left:30%;animation-delay:8s}
+@keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-36px)}}
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+.navbar{position:sticky;top:0;z-index:900;background:rgba(10,13,20,.88);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);padding:0 2rem;height:66px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none}
+.logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--teal),var(--violet));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#000}
+.logo-text{font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
+.logo-text span{color:var(--teal)}
+.nav-right{display:flex;align-items:center;gap:12px}
+.nav-badge{font-family:'DM Mono',monospace;font-size:.66rem;padding:4px 10px;border-radius:20px;background:var(--teal-lt);color:var(--teal);border:1px solid rgba(0,212,170,.2);display:none}
+.api-status{font-size:.7rem;font-family:'DM Mono',monospace;padding:3px 9px;border-radius:20px;border:1px solid}
+.api-ok{background:rgba(52,211,153,.1);color:var(--pass);border-color:rgba(52,211,153,.25)}
+.api-err{background:var(--rose-lt);color:var(--rose);border-color:rgba(255,90,122,.25)}
+.content{flex:1;max-width:1100px;margin:0 auto;width:100%;padding:3rem 2rem}
+.view{display:none;animation:fadeUp .42s var(--ease) both}
+.view.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.hero{text-align:center;padding:4.5rem 1rem 3.5rem}
+.hero-chip{display:inline-flex;align-items:center;gap:8px;padding:5px 15px;border-radius:20px;border:1px solid rgba(0,212,170,.3);background:var(--teal-lt);font-size:.72rem;font-weight:600;color:var(--teal);letter-spacing:.08em;text-transform:uppercase;margin-bottom:1.8rem}
+.hero-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.hero h1{font-size:clamp(2.1rem,5.5vw,3.8rem);font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-bottom:1.2rem}
+.accent{background:linear-gradient(135deg,var(--teal),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:1rem;color:var(--ink2);max-width:540px;margin:0 auto 2.8rem;line-height:1.7;font-family:'Lora',serif;font-style:italic}
+.hero-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem;max-width:840px;margin:0 auto}
+.role-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:2rem 1.8rem;cursor:pointer;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s;position:relative;overflow:hidden;text-align:left}
+.role-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .3s}
+.teacher-card::before{background:radial-gradient(circle at 80% 20%,rgba(0,212,170,.11),transparent 60%)}
+.student-card::before{background:radial-gradient(circle at 80% 20%,rgba(167,139,250,.11),transparent 60%)}
+.role-card:hover{transform:translateY(-5px);border-color:var(--border2)}
+.teacher-card:hover{box-shadow:0 0 36px rgba(0,212,170,.18)}
+.student-card:hover{box-shadow:0 0 36px rgba(167,139,250,.18)}
+.role-card:hover::before{opacity:1}
+.role-icon{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;letter-spacing:.04em;margin-bottom:1.2rem;color:var(--ink)}
+.teacher-card .role-icon{background:var(--teal-lt);color:var(--teal)}
+.student-card .role-icon{background:var(--violet-lt);color:var(--violet)}
+.role-card h3{font-size:1.15rem;font-weight:700;margin-bottom:.45rem}
+.role-card > p{font-size:.84rem;color:var(--ink2);line-height:1.6;margin-bottom:1.3rem}
+.features{display:flex;flex-wrap:wrap;gap:5px}
+.ftag{font-size:.68rem;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.05);color:var(--ink2);border:1px solid var(--border)}
+.card-arrow{position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-size:1.2rem;color:var(--ink3);transition:all .22s var(--ease-back)}
+.role-card:hover .card-arrow{transform:translateY(-50%) translateX(4px);color:var(--ink)}
+.stats-strip{display:flex;justify-content:center;gap:2.8rem;padding:2.2rem 0;flex-wrap:wrap}
+.stat{text-align:center}
+.stat-val{font-size:1.9rem;font-weight:800;letter-spacing:-.04em;background:linear-gradient(135deg,var(--teal),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-lbl{font-size:.7rem;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.auth-wrap{max-width:480px;margin:0 auto;padding:2rem 0}
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:var(--ink3);cursor:pointer;border:none;background:none;transition:color .18s;margin-bottom:1.5rem;padding:0;font-family:'Syne',sans-serif}
+.back-btn:hover{color:var(--ink)}
+.auth-hd{margin-bottom:1.8rem}
+.auth-hd h2{font-size:1.75rem;font-weight:800;letter-spacing:-.03em;margin-bottom:.3rem}
+.auth-hd p{font-size:.86rem;color:var(--ink2)}
+.auth-tabs{display:flex;gap:4px;background:var(--surface);padding:4px;border-radius:var(--r-md);margin-bottom:1.5rem}
+.atab{flex:1;padding:8px;border-radius:10px;border:none;background:none;cursor:pointer;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:600;color:var(--ink3);transition:all .18s}
+.atab.active{background:var(--surface2);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:1.9rem}
+.fg{margin-bottom:1rem}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+label{display:block;font-size:.7rem;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.42rem}
+input,select{width:100%;padding:10px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-md);color:var(--ink);font-family:'Syne',sans-serif;font-size:.86rem;transition:all .18s;outline:none}
+input:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,212,170,.09);background:var(--bg2)}
+input::placeholder{color:var(--ink3)}
+select option{background:var(--bg3)}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:40px}
+.eye-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--ink3);display:flex;align-items:center;padding:3px;transition:color .18s;line-height:0}
+.eye-btn:hover{color:var(--teal)}
+.forgot-link{display:inline-block;font-size:.73rem;color:var(--teal);cursor:pointer;margin-top:.35rem;background:none;border:none;font-family:'Syne',sans-serif;font-weight:600;padding:0}
+.forgot-link:hover{text-decoration:underline}
+.btn{width:100%;padding:11px;border:none;border-radius:var(--r-md);font-family:'Syne',sans-serif;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .2s var(--ease);letter-spacing:.02em}
+.btn-primary{background:linear-gradient(135deg,var(--teal),#00b896);color:#000;box-shadow:0 4px 16px rgba(0,212,170,.26)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(0,212,170,.4)}
+.btn-primary:disabled{opacity:.5;transform:none;cursor:not-allowed}
+.btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--bg3)}
+.btn-danger{background:var(--rose-lt);color:var(--rose);border:1px solid rgba(255,90,122,.25)}
+.btn-danger:hover{background:var(--rose);color:#fff}
+.btn-amber{background:var(--amber-lt);color:var(--amber);border:1px solid rgba(244,169,66,.25)}
+.btn-amber:hover{background:var(--amber);color:#000}
+.btn-violet{background:var(--violet-lt);color:var(--violet);border:1px solid rgba(167,139,250,.25)}
+.btn-violet:hover{background:var(--violet);color:#fff}
+.btn-sm{width:auto;padding:7px 15px;font-size:.78rem}
+.dash-hd{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:2rem}
+.dash-greet h2{font-size:1.7rem;font-weight:800;letter-spacing:-.03em}
+.dash-greet p{font-size:.83rem;color:var(--ink2);margin-top:3px}
+.highlight{color:var(--teal)}
+.dash-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.9rem;margin-bottom:1.7rem}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.2rem;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;width:3px;height:100%;border-radius:3px 0 0 3px}
+.kpi.teal::after{background:var(--teal)}
+.kpi.violet::after{background:var(--violet)}
+.kpi.amber::after{background:var(--amber)}
+.kpi.rose::after{background:var(--rose)}
+.kpi-val{font-size:1.6rem;font-weight:800;letter-spacing:-.04em;margin-bottom:2px}
+.kpi-lbl{font-size:.68rem;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:1.5rem;margin-bottom:1.1rem}
+.sc h3{font-size:.96rem;font-weight:700;margin-bottom:1.1rem;color:var(--ink)}
+.tbl-wrap{overflow-x:auto;border-radius:var(--r-md)}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+thead tr{background:var(--bg3)}
+thead th{padding:9px 12px;text-align:left;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);white-space:nowrap}
+tbody tr{border-top:1px solid var(--border);transition:background .12s}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+tbody td{padding:10px 12px;color:var(--ink2)}
+tbody td:first-child{color:var(--ink);font-weight:600}
+.mark-row{display:grid;grid-template-columns:1fr 85px 32px;gap:7px;align-items:center;margin-bottom:.6rem}
+.rm-btn{width:30px;height:30px;border-radius:7px;background:var(--rose-lt);color:var(--rose);border:1px solid rgba(255,90,122,.2);cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all .18s;font-weight:700;line-height:1}
+.rm-btn:hover{background:var(--rose);color:#fff}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:.67rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.badge::before{content:'';width:4px;height:4px;border-radius:50%;display:inline-block}
+.b-pass{background:rgba(52,211,153,.12);color:var(--pass);border:1px solid rgba(52,211,153,.25)}.b-pass::before{background:var(--pass)}
+.b-fail{background:rgba(248,113,113,.12);color:var(--fail);border:1px solid rgba(248,113,113,.25)}.b-fail::before{background:var(--fail)}
+.b-pend{background:rgba(251,191,36,.12);color:var(--pending);border:1px solid rgba(251,191,36,.25)}.b-pend::before{background:var(--pending)}
+.rank-b{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:600;font-family:'DM Mono',monospace}
+.r1{background:rgba(244,169,66,.14);color:var(--amber);border:1px solid rgba(244,169,66,.28)}
+.r2{background:rgba(167,139,250,.11);color:var(--violet);border:1px solid rgba(167,139,250,.22)}
+.rn{background:var(--surface2);color:var(--ink3);border:1px solid var(--border)}
+.report-card{background:linear-gradient(145deg,var(--surface),var(--bg3));border:1px solid var(--border2);border-radius:var(--r-xl);overflow:hidden}
+.rc-head{background:linear-gradient(135deg,rgba(0,212,170,.09),rgba(167,139,250,.09));padding:1.7rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.9rem}
+.rc-head h3{font-size:1.25rem;font-weight:800}
+.rc-head > div > p{font-size:.8rem;color:var(--ink2);margin-top:2px}
+.rc-sgpa{text-align:right}
+.big-num{font-size:2.5rem;font-weight:800;letter-spacing:-.06em;line-height:1;background:linear-gradient(135deg,var(--teal),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sgpa-lbl{font-size:.65rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em}
+.rc-body{padding:1.7rem}
+.bar-wrap{margin-bottom:9px}
+.bar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:.8rem}
+.bar-name{font-weight:600}
+.bar-score{font-family:'DM Mono',monospace;color:var(--ink2);font-size:.76rem}
+.bar-track{height:7px;background:var(--bg3);border-radius:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--teal),var(--violet));transition:width 1s var(--ease)}
+.ring-wrap{display:flex;justify-content:center;margin:1.2rem 0}
+.ring{position:relative;width:108px;height:108px}
+.ring svg{transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--bg3);stroke-width:9}
+.ring-fill{fill:none;stroke-width:9;stroke-linecap:round;stroke:url(#rg);transition:stroke-dashoffset 1.1s var(--ease)}
+.ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-grade{font-size:1.75rem;font-weight:800;letter-spacing:-.04em}
+.ring-pct{font-size:.63rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em}
+.email-log{background:var(--surface);border:1px solid rgba(0,212,170,.2);border-radius:var(--r-xl);padding:1.5rem;border-left:3px solid var(--teal);margin-top:.9rem}
+.email-log-hd{display:flex;align-items:center;gap:9px;margin-bottom:.9rem}
+.email-log-hd h4{font-size:.9rem;font-weight:700}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.5s ease-in-out infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+.email-row{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--border);font-size:.79rem}
+.email-row:last-of-type{border-bottom:none}
+.er-ico{color:var(--teal);font-size:.85rem;font-weight:700;font-family:'DM Mono',monospace}
+.er-name{font-weight:600;color:var(--ink)}
+.er-addr{color:var(--ink2);font-size:.73rem;margin-top:1px}
+.er-ts{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--ink3);white-space:nowrap}
+.sent-badge{display:inline-flex;align-items:center;font-size:.66rem;color:var(--teal);font-weight:600;padding:2px 7px;background:var(--teal-lt);border-radius:20px}
+.alert{padding:10px 14px;border-radius:var(--r-md);font-size:.8rem;font-weight:500;margin-bottom:.8rem}
+.a-error{background:var(--rose-lt);color:var(--rose);border:1px solid rgba(255,90,122,.22)}
+.a-success{background:rgba(52,211,153,.09);color:var(--pass);border:1px solid rgba(52,211,153,.18)}
+.a-info{background:var(--blue-lt);color:var(--blue);border:1px solid rgba(77,166,255,.18)}
+.empty{text-align:center;padding:2.4rem 1rem;color:var(--ink3)}
+.empty p{font-size:.82rem;margin-top:.4rem}
+#toasts{position:fixed;bottom:1.6rem;right:1.6rem;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 15px;border-radius:var(--r-md);background:var(--surface2);border:1px solid var(--border2);box-shadow:0 8px 28px rgba(0,0,0,.4);font-size:.8rem;min-width:250px;max-width:340px;animation:tIn .3s var(--ease-back) both;pointer-events:auto}
+.toast.hide{animation:tOut .25s var(--ease) both}
+.t-icon{font-size:1rem;flex-shrink:0;font-weight:700;font-family:'DM Mono',monospace}
+.t-title{font-weight:700;font-size:.81rem}
+.t-body{font-size:.72rem;color:var(--ink2);margin-top:1px}
+@keyframes tIn{from{opacity:0;transform:translateX(22px) scale(.95)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes tOut{from{opacity:1}to{opacity:0;transform:translateX(22px)}}
+.overlay{display:none;position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal-box{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-xl);padding:2rem;max-width:420px;width:92%;animation:fadeUp .3s var(--ease-back) both}
+.modal-box h3{font-size:1.15rem;font-weight:800;margin-bottom:.45rem}
+.modal-box > p{font-size:.81rem;color:var(--ink2);margin-bottom:1.3rem;line-height:1.6}
+.modal-amt{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-md);padding:.85rem 1.2rem;margin-bottom:1.3rem;display:flex;justify-content:space-between;align-items:center}
+.modal-amt .lbl{font-size:.73rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+.modal-amt .amt{font-size:1.35rem;font-weight:800;color:var(--teal)}
+.modal-btns{display:flex;gap:8px}
+.modal-btns .btn{width:auto;flex:1}
+.spinner{width:17px;height:17px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--teal);border-radius:50%;animation:spin .6s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.footer{text-align:center;padding:1.6rem;font-size:.72rem;color:var(--ink3);border-top:1px solid var(--border);background:var(--bg2)}
+.footer a{color:var(--teal);text-decoration:none}
+@media(max-width:600px){.content{padding:2rem 1rem}.frow{grid-template-columns:1fr}.rc-head{flex-direction:column}.rc-sgpa{text-align:left}}
+</style>
+</head>
+<body>
+<div class="bg-mesh"><div class="bg-orb"></div><div class="bg-orb"></div><div class="bg-orb"></div></div>
+<div id="toasts"></div>
+
+<!-- FORGOT PASSWORD MODAL -->
+<div class="overlay" id="fp-overlay">
+  <div class="modal-box">
+    <h3>Reset Password</h3>
+    <p>Enter your registered ID. Password will be reset to <strong>reset123</strong>.</p>
+    <div id="fp-alert"></div>
+    <div class="fg"><label id="fp-lbl">ID</label><input type="number" id="fp-id" placeholder="Your ID"></div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary btn-sm" onclick="closeFP()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="doFP()">Reset Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="overlay" id="pay-overlay">
+  <div class="modal-box">
+    <h3 id="pay-title">Confirm Payment</h3>
+    <p id="pay-desc">Confirm to proceed.</p>
+    <div class="modal-amt"><span class="lbl">Amount Due</span><span class="amt" id="pay-amt">Rs.0</span></div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary btn-sm" onclick="closePay()">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="pay-btn" onclick="confirmPay()">Pay Now</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <nav class="navbar">
+    <a class="logo" onclick="goHome()">
+      <div class="logo-icon">E</div>
+      <span class="logo-text">Edu<span>Portal</span></span>
+    </a>
+    <div class="nav-right">
+      <span class="api-status api-err" id="api-status">Connecting...</span>
+      <span class="nav-badge" id="nav-badge"></span>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- LANDING -->
+    <div class="view active" id="v-home">
+      <div class="hero">
+        <div class="hero-chip"><span class="hero-dot"></span> Exam Portal v2.0 &mdash; Connected</div>
+        <h1>Your Academic Journey,<br><span class="accent">Managed Smartly</span></h1>
+        <p class="hero-sub">Real-time result publishing with automatic email notifications, SGPA tracking, class leaderboard and revaluation &mdash; terminal and browser in sync.</p>
+        <div class="hero-cards">
+          <div class="role-card teacher-card" onclick="showAuth('teacher')">
+            <div class="role-icon">TCH</div>
+            <h3>Teacher Panel</h3>
+            <p>Enter marks, publish results, send automatic email notifications to all students.</p>
+            <div class="features"><span class="ftag">Enter Marks</span><span class="ftag">Publish Results</span><span class="ftag">Email Alerts</span><span class="ftag">Analytics</span></div>
+            <div class="card-arrow">&#8594;</div>
+          </div>
+          <div class="role-card student-card" onclick="showAuth('student')">
+            <div class="role-icon">STU</div>
+            <h3>Student Portal</h3>
+            <p>View your report card, SGPA, class rank, apply for supplementary or revaluation.</p>
+            <div class="features"><span class="ftag">Report Card</span><span class="ftag">SGPA Chart</span><span class="ftag">Leaderboard</span><span class="ftag">Revaluation</span></div>
+            <div class="card-arrow">&#8594;</div>
+          </div>
+        </div>
+        <div class="stats-strip">
+          <div class="stat"><div class="stat-val" id="st-students">0</div><div class="stat-lbl">Students</div></div>
+          <div class="stat"><div class="stat-val" id="st-results">0</div><div class="stat-lbl">Results Published</div></div>
+          <div class="stat"><div class="stat-val" id="st-emails">0</div><div class="stat-lbl">Emails Sent</div></div>
+          <div class="stat"><div class="stat-val" id="st-pass">-</div><div class="stat-lbl">Pass Rate</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEACHER AUTH -->
+    <div class="view" id="v-tauth">
+      <div class="auth-wrap">
+        <button class="back-btn" onclick="goHome()">&#8592; Back</button>
+        <div class="auth-hd"><h2>Teacher Panel</h2><p>Sign in or create a teacher account</p></div>
+        <div class="auth-tabs">
+          <button class="atab active" id="tl-tab" onclick="swTab('t','login')">Sign In</button>
+          <button class="atab" id="tr-tab" onclick="swTab('t','reg')">Register</button>
+        </div>
+        <div id="t-alert"></div>
+        <div class="card" id="tl-form">
+          <div class="fg"><label>Teacher ID</label><input type="number" id="tl-id" placeholder="e.g. 101"></div>
+          <div class="fg">
+            <label>Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="tl-pw" placeholder="Your password">
+              <button class="eye-btn" type="button" onclick="toggleEye('tl-pw',this)"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+            <button class="forgot-link" onclick="openFP('teacher')">Forgot password?</button>
+          </div>
+          <button class="btn btn-primary" onclick="teacherLogin()">Sign In &#8594;</button>
+        </div>
+        <div class="card" id="tr-form" style="display:none">
+          <div class="frow">
+            <div class="fg"><label>Teacher ID</label><input type="number" id="tr-id" placeholder="101"></div>
+            <div class="fg"><label>Full Name</label><input type="text" id="tr-name" placeholder="Dr. Sharma"></div>
+          </div>
+          <div class="fg"><label>Email Address</label><input type="email" id="tr-email" placeholder="teacher@university.edu"></div>
+          <div class="frow">
+            <div class="fg"><label>Subject</label><input type="text" id="tr-subj" placeholder="Data Structures"></div>
+            <div class="fg"><label>Department</label><input type="text" id="tr-dept" placeholder="CSE"></div>
+          </div>
+          <div class="fg"><label>Qualification</label><input type="text" id="tr-qual" placeholder="M.Tech / PhD"></div>
+          <div class="fg">
+            <label>Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="tr-pw" placeholder="Create password">
+              <button class="eye-btn" type="button" onclick="toggleEye('tr-pw',this)"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="teacherReg()">Create Account &#8594;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENT AUTH -->
+    <div class="view" id="v-sauth">
+      <div class="auth-wrap">
+        <button class="back-btn" onclick="goHome()">&#8592; Back</button>
+        <div class="auth-hd"><h2>Student Portal</h2><p>Sign in or register a student account</p></div>
+        <div class="auth-tabs">
+          <button class="atab active" id="sl-tab" onclick="swTab('s','login')">Sign In</button>
+          <button class="atab" id="sr-tab" onclick="swTab('s','reg')">Register</button>
+        </div>
+        <div id="s-alert"></div>
+        <div class="card" id="sl-form">
+          <div class="fg"><label>Student ID</label><input type="number" id="sl-id" placeholder="e.g. 201"></div>
+          <div class="fg">
+            <label>Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="sl-pw" placeholder="Your password">
+              <button class="eye-btn" type="button" onclick="toggleEye('sl-pw',this)"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+            <button class="forgot-link" onclick="openFP('student')">Forgot password?</button>
+          </div>
+          <button class="btn btn-primary" onclick="studentLogin()">Sign In &#8594;</button>
+        </div>
+        <div class="card" id="sr-form" style="display:none">
+          <div class="frow">
+            <div class="fg"><label>Student ID</label><input type="number" id="sr-id" placeholder="201"></div>
+            <div class="fg"><label>Full Name</label><input type="text" id="sr-name" placeholder="Rahul Gupta"></div>
+          </div>
+          <div class="fg"><label>Email Address</label><input type="email" id="sr-email" placeholder="student@college.edu"></div>
+          <div class="fg"><label>Enrollment Number</label><input type="text" id="sr-enroll" placeholder="2024CSE001"></div>
+          <div class="fg"><label>Department</label><input type="text" id="sr-dept" placeholder="Computer Science"></div>
+          <div class="fg">
+            <label>Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="sr-pw" placeholder="Create password">
+              <button class="eye-btn" type="button" onclick="toggleEye('sr-pw',this)"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="studentReg()">Create Account &#8594;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEACHER DASHBOARD -->
+    <div class="view" id="v-tdash">
+      <div class="dash-hd">
+        <div class="dash-greet">
+          <h2>Welcome, <span class="highlight" id="t-name">Teacher</span></h2>
+          <p id="t-sub">Manage student marks and publish results</p>
+        </div>
+        <div class="dash-actions">
+          <button class="btn btn-primary btn-sm" onclick="showPublish()">Publish All Results</button>
+          <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi teal"><div class="kpi-val" id="k-total">0</div><div class="kpi-lbl">Total Students</div></div>
+        <div class="kpi violet"><div class="kpi-val" id="k-pub">0</div><div class="kpi-lbl">Results Published</div></div>
+        <div class="kpi amber"><div class="kpi-val" id="k-avg">-</div><div class="kpi-lbl">Avg. SGPA</div></div>
+        <div class="kpi rose"><div class="kpi-val" id="k-pass">-</div><div class="kpi-lbl">Pass %</div></div>
+      </div>
+      <div class="sc">
+        <h3>Enter Student Marks</h3>
+        <div class="frow" style="margin-bottom:.8rem">
+          <div class="fg"><label>Select Student</label><select id="mark-sel"><option value="">-- Choose Student --</option></select></div>
+          <div class="fg"><label>Subject Name</label><input type="text" id="mark-subj" placeholder="e.g. Mathematics"></div>
+        </div>
+        <div id="mark-rows"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:.8rem">
+          <button class="btn btn-secondary btn-sm" onclick="addMarkRow()">+ Add Subject</button>
+          <button class="btn btn-primary btn-sm" onclick="saveMarks()">Save Marks</button>
+        </div>
+        <div id="mark-alert" style="margin-top:.6rem"></div>
+      </div>
+      <div class="sc">
+        <h3>All Students</h3>
+        <div class="tbl-wrap" id="stud-tbl"><div class="empty"><p>No students registered yet.</p></div></div>
+      </div>
+      <div id="pub-section" style="display:none">
+        <div class="sc">
+          <h3>Publish Results &amp; Send Email Notifications</h3>
+          <div class="alert a-info" style="margin-bottom:1rem">
+            This will calculate SGPA and grades for all students with marks, then automatically send
+            email notifications to each student's registered email. Results are also saved to disk
+            and visible in the terminal log.<br><br>
+            <strong>For real email delivery:</strong> Set <code>SMTP_EMAIL</code> and
+            <code>SMTP_PASSWORD</code> env vars and place <code>javax.mail.jar</code> in the project folder.
+          </div>
+          <button class="btn btn-primary" id="pub-btn" onclick="publishResults()" style="max-width:260px">Generate &amp; Publish Results</button>
+        </div>
+        <div id="email-log-container"></div>
+      </div>
+    </div>
+
+    <!-- STUDENT DASHBOARD -->
+    <div class="view" id="v-sdash">
+      <div class="dash-hd">
+        <div class="dash-greet">
+          <h2>Hello, <span class="highlight" id="s-name">Student</span></h2>
+          <p id="s-enroll" style="font-family:'DM Mono',monospace;font-size:.76rem;color:var(--ink3)"></p>
+        </div>
+        <div class="dash-actions">
+          <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </div>
+      <div id="rc-section">
+        <div class="empty card" id="no-result">
+          <p style="font-size:1.8rem;margin-bottom:.4rem">[ Pending ]</p>
+          <p>Results not published yet. Check back after your teacher publishes results.</p>
+        </div>
+        <div id="rc-content" style="display:none"></div>
+      </div>
+      <div id="exam-services" style="margin-top:1.1rem;display:none">
+        <div class="sc">
+          <h3>Exam Services</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.9rem;margin-top:.2rem">
+            <div class="card" id="supp-card" style="background:var(--bg3)">
+              <h4 style="margin-bottom:.35rem;font-size:.88rem">Supplementary Exam</h4>
+              <p style="font-size:.76rem;color:var(--ink2);margin-bottom:.8rem;line-height:1.6">For FAIL students. Allows re-attempt of failed subjects. Fee: Rs.500</p>
+              <button class="btn btn-amber btn-sm" id="supp-btn" onclick="applySupp()">Apply &mdash; Rs.500</button>
+              <div class="alert a-success" id="supp-done" style="display:none;margin-top:.6rem">Applied. Confirmation email sent.</div>
+            </div>
+            <div class="card" style="background:var(--bg3)">
+              <h4 style="margin-bottom:.35rem;font-size:.88rem">Paper Revaluation</h4>
+              <p style="font-size:.76rem;color:var(--ink2);margin-bottom:.8rem;line-height:1.6">Re-check of answer sheet. Result in 15-21 days. Fee: Rs.200</p>
+              <button class="btn btn-violet btn-sm" id="reval-btn" onclick="applyReval()">Apply &mdash; Rs.200</button>
+              <div class="alert a-success" id="reval-done" style="display:none;margin-top:.6rem">Applied. Confirmation email sent.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sc" id="leaderboard" style="display:none">
+        <h3>Class Leaderboard</h3>
+        <div id="lb-tbl"></div>
+      </div>
+    </div>
+
+  </main>
+  <footer class="footer">EduPortal &copy; 2025 &mdash; Java OOP Mini Project &nbsp;&middot;&nbsp; Built with Java + Vanilla JS &nbsp;&middot;&nbsp; Email via <a href="https://javaee.github.io/javamail/" target="_blank">JavaMail SMTP</a></footer>
+</div>
+
+<script>
+/* ============================================================
+   API BASE - talks to Java backend
+============================================================ */
+const API = 'http://localhost:8080/api';
+let session   = null;
+let pendingPay = null;
+let emailsSent = 0;
+
+async function api(path, data={}) {
+  try {
+    const body = new URLSearchParams(data).toString();
+    const res  = await fetch(API + path, {
+      method:  'POST',
+      headers: {'Content-Type':'application/x-www-form-urlencoded'},
+      body
+    });
+    return await res.json();
+  } catch(e) {
+    return {error: 'Cannot connect to server. Make sure Java app is running on port 8080.'};
+  }
+}
+
+/* ============================================================
+   API STATUS CHECK
+============================================================ */
+async function checkApi() {
+  const el = document.getElementById('api-status');
+  try {
+    const r = await fetch(API + '/stats', {method:'POST'});
+    if(r.ok) {
+      el.textContent = 'Server Connected';
+      el.className   = 'api-status api-ok';
+      loadStats();
+    } else { throw new Error(); }
+  } catch {
+    el.textContent = 'Server Offline';
+    el.className   = 'api-status api-err';
+  }
+}
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+function show(id){ document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function goHome(){ show('v-home'); loadStats(); }
+function showAuth(r){ show(r==='teacher'?'v-tauth':'v-sauth'); }
+function swTab(role,tab){
+  const p=role==='t'?'t':'s';
+  document.getElementById(p+'l-form').style.display=tab==='login'?'':'none';
+  document.getElementById(p+'r-form').style.display=tab==='reg'?'':'none';
+  document.getElementById(p+'l-tab').classList.toggle('active',tab==='login');
+  document.getElementById(p+'r-tab').classList.toggle('active',tab==='reg');
+}
+
+/* ============================================================
+   EYE TOGGLE
+============================================================ */
+function toggleEye(id,btn){
+  const inp=document.getElementById(id);
+  const open='<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const off ='<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  if(inp.type==='password'){inp.type='text';btn.innerHTML=off;}else{inp.type='password';btn.innerHTML=open;}
+}
+
+/* ============================================================
+   FORGOT PASSWORD
+============================================================ */
+let fpRole='student';
+function openFP(role){ fpRole=role; document.getElementById('fp-lbl').textContent=role==='teacher'?'Teacher ID':'Student ID'; document.getElementById('fp-id').value=''; document.getElementById('fp-alert').innerHTML=''; document.getElementById('fp-overlay').classList.add('open'); }
+function closeFP(){ document.getElementById('fp-overlay').classList.remove('open'); }
+async function doFP(){
+  const id=document.getElementById('fp-id').value;
+  if(!id){ document.getElementById('fp-alert').innerHTML='<div class="alert a-error">Please enter your ID.</div>'; return; }
+  const r=await api('/password/reset',{id,role:fpRole});
+  if(r.error){ document.getElementById('fp-alert').innerHTML='<div class="alert a-error">'+r.error+'</div>'; return; }
+  document.getElementById('fp-alert').innerHTML='<div class="alert a-success">Password reset to <strong>reset123</strong>.</div>';
+  setTimeout(closeFP,2000);
+  toast('ok','Password Reset','New password: reset123');
+}
+
+/* ============================================================
+   TEACHER REGISTER / LOGIN
+============================================================ */
+async function teacherReg(){
+  const r=await api('/teacher/register',{id:g('tr-id'),name:g('tr-name'),email:g('tr-email'),subject:g('tr-subj'),department:g('tr-dept'),qualification:g('tr-qual'),password:g('tr-pw')});
+  if(r.error){ salert('t-alert','error',r.error); return; }
+  salert('t-alert','success','Registered! Please sign in.');
+  swTab('t','login');
+  toast('ok','Registered','Account created successfully.');
+}
+
+async function teacherLogin(){
+  const r=await api('/teacher/login',{id:g('tl-id'),password:g('tl-pw')});
+  if(r.error){ salert('t-alert','error',r.error); return; }
+  session={type:'teacher',data:r};
+  document.getElementById('nav-badge').style.display='inline';
+  document.getElementById('nav-badge').textContent='Teacher';
+  showTeacherDash();
+}
+
+/* ============================================================
+   STUDENT REGISTER / LOGIN
+============================================================ */
+async function studentReg(){
+  const r=await api('/student/register',{id:g('sr-id'),name:g('sr-name'),email:g('sr-email'),enrollment:g('sr-enroll'),department:g('sr-dept'),password:g('sr-pw')});
+  if(r.error){ salert('s-alert','error',r.error); return; }
+  salert('s-alert','success','Account created! Please sign in.');
+  swTab('s','login');
+  toast('ok','Registered','Account created successfully.');
+}
+
+async function studentLogin(){
+  const r=await api('/student/login',{id:g('sl-id'),password:g('sl-pw')});
+  if(r.error){ salert('s-alert','error',r.error); return; }
+  session={type:'student',data:r};
+  document.getElementById('nav-badge').style.display='inline';
+  document.getElementById('nav-badge').textContent='Student';
+  showStudentDash();
+}
+
+/* ============================================================
+   LOGOUT
+============================================================ */
+function logout(){
+  session=null;
+  document.getElementById('nav-badge').style.display='none';
+  goHome();
+  toast('ok','Logged out','See you again!');
+}
+
+/* ============================================================
+   TEACHER DASHBOARD
+============================================================ */
+async function showTeacherDash(){
+  const t=session.data;
+  document.getElementById('t-name').textContent=t.name;
+  document.getElementById('t-sub').textContent=t.subject+' - '+t.department;
+  await loadKPIs();
+  await renderStudTable();
+  document.getElementById('pub-section').style.display='none';
+  document.getElementById('email-log-container').innerHTML='';
+  show('v-tdash');
+}
+
+async function loadKPIs(){
+  const r=await api('/stats');
+  if(r.error) return;
+  document.getElementById('k-total').textContent=r.total;
+  document.getElementById('k-pub').textContent=r.published;
+  document.getElementById('k-avg').textContent=r.avgSgpa==='0.00'?'-':r.avgSgpa;
+  document.getElementById('k-pass').textContent=r.passed>0?Math.round(r.passed/r.published*100)+'%':'-';
+}
+
+async function renderStudTable(){
+  const wrap=document.getElementById('stud-tbl');
+  const res=await api('/student/list');
+  if(res.error||!Array.isArray(res)||!res.length){
+    wrap.innerHTML='<div class="empty"><p>No students registered yet.</p></div>'; return;
+  }
+  const sorted=[...res].filter(s=>s.status!=='PENDING').sort((a,b)=>b.sgpa-a.sgpa);
+  const rankMap={};sorted.forEach((s,i)=>rankMap[s.id]=i+1);
+  wrap.innerHTML='<table><thead><tr><th>Name</th><th>Enrollment</th><th>Dept</th><th>Subjects</th><th>SGPA</th><th>Grade</th><th>Status</th><th>Rank</th></tr></thead><tbody>'
+    +res.map(s=>{
+      const bx=s.status==='PASS'?'<span class="badge b-pass">PASS</span>':s.status==='FAIL'?'<span class="badge b-fail">FAIL</span>':'<span class="badge b-pend">Pending</span>';
+      const r=rankMap[s.id];
+      const rx=r===1?'<span class="rank-b r1">1st</span>':r===2?'<span class="rank-b r2">2nd</span>':r?'<span class="rank-b rn">#'+r+'</span>':'<span style="color:var(--ink3)">-</span>';
+      return '<tr><td>'+s.name+'</td><td style="font-family:monospace;font-size:.76rem">'+s.enrollment+'</td><td>'+s.department+'</td><td>'+Object.keys(s.marks).length+'</td><td>'+(s.status!=='PENDING'?s.sgpa.toFixed(2):'-')+'</td><td>'+s.grade+'</td><td>'+bx+'</td><td>'+rx+'</td></tr>';
+    }).join('')+'</tbody></table>';
+  updateMarkSel(res);
+}
+
+function updateMarkSel(studs){
+  const sel=document.getElementById('mark-sel');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">-- Choose Student --</option>'+(studs||[]).map(s=>'<option value="'+s.id+'">'+s.name+' ('+s.enrollment+')</option>').join('');
+  sel.value=cur;
+}
+
+function addMarkRow(){
+  const subj=g('mark-subj').trim()||('Subject '+(document.querySelectorAll('.mark-row').length+1));
+  const rid='mr_'+Date.now();
+  const d=document.createElement('div'); d.className='mark-row'; d.id=rid;
+  d.innerHTML='<input type="text" value="'+subj+'" placeholder="Subject name"><input type="number" min="0" max="100" value="75" style="text-align:center"><button class="rm-btn" onclick="document.getElementById(\''+rid+'\').remove()">x</button>';
+  document.getElementById('mark-rows').appendChild(d);
+  document.getElementById('mark-subj').value='';
+}
+
+async function saveMarks(){
+  const sid=document.getElementById('mark-sel').value;
+  if(!sid){ salert('mark-alert','error','Please select a student.'); return; }
+  const rows=document.querySelectorAll('.mark-row');
+  if(!rows.length){ salert('mark-alert','error','Add at least one subject row.'); return; }
+  const params={studentId:sid};
+  let valid=true;
+  rows.forEach(r=>{
+    const inp=r.querySelectorAll('input');
+    const sub=inp[0].value.trim(); const mk=inp[1].value;
+    if(sub&&mk){ params['mark_'+sub]=mk; } else { valid=false; }
+  });
+  if(!valid){ salert('mark-alert','error','Fill all subject names and marks.'); return; }
+  const res=await api('/marks/save',params);
+  if(res.error){ salert('mark-alert','error',res.error); return; }
+  document.getElementById('mark-rows').innerHTML='';
+  salert('mark-alert','success',res.message);
+  await renderStudTable();
+  toast('ok','Marks Saved','Saved to Java backend successfully.');
+}
+
+function showPublish(){
+  const sec=document.getElementById('pub-section');
+  sec.style.display='';
+  sec.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function publishResults(){
+  const btn=document.getElementById('pub-btn');
+  btn.innerHTML='<span class="spinner"></span> Publishing...'; btn.disabled=true;
+  const res=await api('/results/publish');
+  btn.innerHTML='Generate &amp; Publish Results'; btn.disabled=false;
+  if(res.error){ toast('err','Error',res.error); return; }
+  renderEmailLog(res.notifications||[]);
+  await loadKPIs();
+  await renderStudTable();
+  await loadStats();
+  emailsSent += (res.notifications||[]).length;
+  toast('ok','Results Published',res.count+' students notified by email');
+}
+
+function renderEmailLog(notifs){
+  const c=document.getElementById('email-log-container');
+  if(!notifs.length){ c.innerHTML=''; return; }
+  c.innerHTML='<div class="email-log">'
+    +'<div class="email-log-hd"><div class="pulse"></div><h4>Email Notifications Dispatched &mdash; '+notifs.length+' sent</h4></div>'
+    +notifs.map(n=>'<div class="email-row"><span class="er-ico">@</span><div><div class="er-name">'+n.name+'</div><div class="er-addr">'+n.email+' &mdash; SGPA: '+n.sgpa+' &mdash; '+n.grade+' &mdash; '+n.status+'</div></div><div style="text-align:right"><div class="sent-badge">Sent</div><div class="er-ts">'+new Date().toLocaleTimeString()+'</div></div></div>').join('')
+    +'<div class="alert a-info" style="margin-top:.8rem;margin-bottom:0"><strong>Check your terminal</strong> to see the full email content printed there. For real delivery, set <code>SMTP_EMAIL</code> + <code>SMTP_PASSWORD</code>.</div>'
+    +'</div>';
+}
+
+/* ============================================================
+   STUDENT DASHBOARD
+============================================================ */
+async function showStudentDash(){
+  const s=session.data;
+  document.getElementById('s-name').textContent=s.name;
+  document.getElementById('s-enroll').textContent=s.enrollment+' - '+s.department;
+  await refreshStudentReport();
+  show('v-sdash');
+}
+
+async function refreshStudentReport(){
+  const res=await api('/student/report',{id:session.data.id});
+  if(res.error){ toast('err','Error',res.error); return; }
+  session.data=res;
+  renderReportCard(res);
+  renderLeaderboard();
+}
+
+function renderReportCard(s){
+  const nr=document.getElementById('no-result');
+  const rc=document.getElementById('rc-content');
+  const svc=document.getElementById('exam-services');
+  if(s.status==='PENDING'){ nr.style.display=''; rc.style.display='none'; svc.style.display='none'; return; }
+  nr.style.display='none'; rc.style.display=''; svc.style.display='';
+  const pct=Math.min(100,(s.sgpa/10)*100);
+  const R=45; const circ=2*Math.PI*R; const offset=circ-(pct/100)*circ;
+  const sc=s.status==='PASS'?'var(--pass)':'var(--fail)';
+  const sb=s.status==='PASS'?'<span class="badge b-pass">PASS</span>':'<span class="badge b-fail">FAIL</span>';
+  const bars=Object.entries(s.marks).map(([sub,mk])=>'<div class="bar-wrap"><div class="bar-top"><span class="bar-name">'+sub+'</span><span class="bar-score">'+mk+'/100</span></div><div class="bar-track"><div class="bar-fill" style="width:'+mk+'%"></div></div></div>').join('');
+  rc.innerHTML='<div class="report-card"><div class="rc-head"><div><h3>'+s.name+'</h3><p>'+s.enrollment+' &mdash; '+s.department+'</p><div style="margin-top:.6rem">'+sb+'</div></div><div class="rc-sgpa"><div class="big-num">'+s.sgpa.toFixed(2)+'</div><div class="sgpa-lbl">SGPA / 10</div><div style="font-size:1.2rem;font-weight:800;color:'+sc+';margin-top:2px">'+s.grade+'</div></div></div><div class="rc-body"><div class="ring-wrap"><div class="ring"><svg width="108" height="108" viewBox="0 0 108 108"><defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00d4aa"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient></defs><circle class="ring-track" cx="54" cy="54" r="'+R+'"/><circle class="ring-fill" cx="54" cy="54" r="'+R+'" stroke-dasharray="'+circ+'" stroke-dashoffset="'+offset+'"/></svg><div class="ring-inner"><div class="ring-grade" style="color:'+sc+'">'+s.grade+'</div><div class="ring-pct">'+Math.round(pct)+'%</div></div></div></div><h4 style="font-size:.76rem;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.8rem">Subject-wise Performance</h4>'+bars+'</div></div>';
+  const suppCard=document.getElementById('supp-card');
+  const suppBtn=document.getElementById('supp-btn');
+  const suppDone=document.getElementById('supp-done');
+  if(s.status==='FAIL'){ suppCard.style.opacity='1'; suppBtn.disabled=false; if(s.suppApplied){ suppBtn.style.display='none'; suppDone.style.display=''; } else { suppBtn.style.display=''; suppDone.style.display='none'; } }
+  else { suppCard.style.opacity='.4'; suppBtn.disabled=true; }
+  const revalBtn=document.getElementById('reval-btn'); const revalDone=document.getElementById('reval-done');
+  if(s.revalApplied){ revalBtn.style.display='none'; revalDone.style.display=''; } else { revalBtn.style.display=''; revalDone.style.display='none'; }
+}
+
+async function renderLeaderboard(){
+  const lb=document.getElementById('leaderboard');
+  const res=await api('/student/list');
+  if(res.error||!Array.isArray(res)){ lb.style.display='none'; return; }
+  const pub=res.filter(s=>s.status!=='PENDING');
+  if(!pub.length){ lb.style.display='none'; return; }
+  lb.style.display='';
+  const sorted=[...pub].sort((a,b)=>b.sgpa-a.sgpa);
+  document.getElementById('lb-tbl').innerHTML='<table><thead><tr><th>Rank</th><th>Name</th><th>Enrollment</th><th>SGPA</th><th>Grade</th><th>Status</th></tr></thead><tbody>'
+    +sorted.map((s,i)=>{
+      const rk=i===0?'<span class="rank-b r1">1st</span>':i===1?'<span class="rank-b r2">2nd</span>':'<span class="rank-b rn">#'+(i+1)+'</span>';
+      const mine=(session&&s.id===session.data.id)?'style="background:rgba(0,212,170,.05)"':'';
+      const bd=s.status==='PASS'?'<span class="badge b-pass">PASS</span>':'<span class="badge b-fail">FAIL</span>';
+      return '<tr '+mine+'><td>'+rk+'</td><td>'+s.name+(s.id===session?.data?.id?' <span style="color:var(--teal);font-size:.7rem">(You)</span>':'')+'</td><td style="font-family:monospace;font-size:.76rem">'+s.enrollment+'</td><td><strong>'+s.sgpa.toFixed(2)+'</strong></td><td>'+s.grade+'</td><td>'+bd+'</td></tr>';
+    }).join('')+'</tbody></table>';
+}
+
+/* ============================================================
+   PAYMENT
+============================================================ */
+function applySupp(){
+  const s=session.data;
+  if(s.status!=='FAIL'){ toast('err','Not Eligible','Only FAIL students can apply.'); return; }
+  pendingPay='supp';
+  document.getElementById('pay-title').textContent='Supplementary Exam Application';
+  document.getElementById('pay-desc').textContent='Confirm payment for supplementary examination for '+s.name+'.';
+  document.getElementById('pay-amt').textContent='Rs.500';
+  document.getElementById('pay-overlay').classList.add('open');
+}
+function applyReval(){
+  const s=session.data;
+  if(s.status==='PENDING'){ toast('err','No Result','Results not published yet.'); return; }
+  pendingPay='reval';
+  document.getElementById('pay-title').textContent='Paper Revaluation Request';
+  document.getElementById('pay-desc').textContent='Confirm payment to submit revaluation request for '+s.name+'. Expected result in 15-21 days.';
+  document.getElementById('pay-amt').textContent='Rs.200';
+  document.getElementById('pay-overlay').classList.add('open');
+}
+function closePay(){ document.getElementById('pay-overlay').classList.remove('open'); pendingPay=null; }
+async function confirmPay(){
+  const btn=document.getElementById('pay-btn');
+  btn.innerHTML='<span class="spinner"></span>'; btn.disabled=true;
+  const sid=session.data.id;
+  const endpoint=pendingPay==='supp'?'/student/supplementary':'/student/revaluation';
+  const res=await api(endpoint,{id:sid});
+  btn.innerHTML='Pay Now'; btn.disabled=false;
+  closePay();
+  if(res.error){ toast('err','Error',res.error); return; }
+  emailsSent++;
+  toast('ok','Payment Successful',res.message);
+  await refreshStudentReport();
+  await loadStats();
+}
+
+/* ============================================================
+   STATS
+============================================================ */
+async function loadStats(){
+  const r=await api('/stats');
+  if(r.error) return;
+  document.getElementById('st-students').textContent=r.total;
+  document.getElementById('st-results').textContent=r.published;
+  document.getElementById('st-emails').textContent=emailsSent;
+  document.getElementById('st-pass').textContent=r.passed>0?Math.round(r.passed/r.published*100)+'%':'-';
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+function toast(type,title,body=''){
+  const colors={ok:'var(--pass)',err:'var(--fail)',info:'var(--blue)'};
+  const el=document.createElement('div'); el.className='toast';
+  el.innerHTML='<span class="t-icon" style="color:'+(colors[type]||'var(--teal)')+'">['+(type==='ok'?'OK':type==='err'?'ERR':'i')+']</span><div><div class="t-title">'+title+'</div>'+(body?'<div class="t-body">'+body+'</div>':'')+'</div>';
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.classList.add('hide'); setTimeout(()=>el.remove(),280); },3800);
+}
+
+/* ============================================================
+   ALERT
+============================================================ */
+function salert(id,type,msg){
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML='<div class="alert '+(type==='error'?'a-error':type==='success'?'a-success':'a-info')+'">'+msg+'</div>';
+  setTimeout(()=>{ if(el) el.innerHTML=''; },3800);
+}
+
+function g(id){ const e=document.getElementById(id); return e?e.value:''; }
+
+/* ============================================================
+   INIT
+============================================================ */
+checkApi();
+setInterval(checkApi, 15000); // re-check every 15 seconds
+</script>
+</body>
+</html>
